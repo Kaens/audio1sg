@@ -6533,7 +6533,7 @@ if(!bDetected && X.isDeepScan() && isD00nohdr()) {
 
 
 function isNoiseRunnerMOD() { // must go before ProtrackerMOD
-	
+	//TODO
 }
 
 
@@ -6736,8 +6736,8 @@ if(!bDetected && isKRIS()) {
 
 function isMTNICE() {
 	//ref https://github.com/OpenMPT/openmpt/blob/master/soundlib/Load_ice.cpp
-	if(X.c("'MTN'000000",0x5B8)) tracker = "MnemoTroN's SoundTracker";
-	else if(X.c("'IT10'00",0x5B8)) tracker = "Icepic's IceTracker 1.0~2'";
+	if(X.c("'MTN'000000",0x5B8)) sname = "MnemoTroN's SoundTracker"; //fmt[MNEMOTRON_SOUNDTRACKER26]
+	else if(X.c("'IT10'00",0x5B8)) sname = "Icepic's IceTracker 1.0~2'";
 	else return false;
 	smp = smpsz = 0; smps = [];
 	for(p=20; p < 20+30*31; p+=30) {
@@ -6750,7 +6750,7 @@ function isMTNICE() {
 	return true
 }
 if(!bDetected && isMTNICE()) {
-	sName = tracker+" module (.ST26,.ICE)"; sVersion = "v2.6"; bDetected = 1;
+	sName = sname+" module (.ST26,.ICE)"; sVersion = "v2.6"; bDetected = 1;
 	if(X.isVerbose()) {
 		sOptionT(decAnsi(0,0x14,CPAmiga));
 		sOptionT(addEllipsis(smps.join(' '),0x80),'smps/msg:"','"')
@@ -7071,6 +7071,24 @@ if(!bDetected && isPha()) {
 }
 
 
+function iselfPLAY6() {
+	if(!X.c("'ELF '", tagp=X.U16(0))) return;
+	return true
+}
+if(!bDetected && iselfPLAY6()) {
+	sName = "elf's Music Driver \"PLAY6\" module (.M26,.M86)"; //fmt[ELF_PLAY6]
+	bDetected = 1; sVersion  = 'v1.06 #FM×3+SSG×3+R';
+	if(X.isVerbose()) {
+		if(X.U8(tagp+4)) {
+			tagp += 4; tagep = X.fStr(tagp, TOEOF, '\x00'); t = X.fStr(tagp, TOEOF, '\x0D\x0A');
+			if(t > tagp && t < tagep) {
+				sOption(X.SC(tagp, t-tagp, 'Shift_JIS'),'"','"');
+			}
+		}
+	}
+}
+
+
 function isSTM() {
 	//ref https://github.com/OpenMPT/openmpt/blob/master/soundlib/Load_stm.cpp
 	t = X.readBytes(0x14,8); for(i = 0; i < 8; i++) { if(t[i] < 0x20 || t[i] >= 0x7F) return false }
@@ -7085,7 +7103,9 @@ function isSTM() {
 		nVm = X.U8(0x1F); ptn = X.U8(0x21);
 		if(nVm) maxord = 128; else maxord = 64;
 		minsz = 0x30+31*0x20+maxord+ptn*256; if(X.Sz() < minsz) return false;
-		smp = 0; ord = -1; tracker = "Sami 'Psi' Tammilehto's Scream Tracker 2 module"; ext = "STM"; return true
+		smp = 0; ord = -1;
+		sname = "Sami 'Psi' Tammilehto's Scream Tracker 2 module"; ext = "STM"; //fmt[PSI_SCREAMTACKER2_STM]
+		return true
 	}
 	function _isstx() {
 		if(!X.c("'SCRM'",0x3C)) return false;
@@ -7101,7 +7121,8 @@ function isSTM() {
 		for(p=chtp+32,i=0; i < ord; i++,p+=5) {
 			t = X.U8(p); if(t > 63 && t != 99 && t != 255) return false;
 		}
-		tracker = "Sami 'Psi' Tammilehto's Scream Tracker Music Interface Kit module"; ext = "STX"; return true;
+		sname = "Sami 'Psi' Tammilehto's Scream Tracker Music Interface Kit module"; ext = "STX"; //fmt[PSI_SCREAMTACKERMIK_STX]
+		return true;
 	}
 	isstm = _isstm(); if(!isstm) { isstx = _isstx(); if(!isstx) return false }
 	sz = sz1 = minsz; smpn = []; max = 0;
@@ -7164,7 +7185,7 @@ function isSTM() {
 	else return false; return true
 }
 if(!bDetected && isSTM()) {
-	sName = tracker+" (."+ext+")"; bDetected = 1;
+	sName = sname+" (."+ext+")"; bDetected = 1;
 	if(X.isVerbose()) {
 		sOptionT(X.SC(0,0x14,'CP437'));
 		sOptionT(addEllipsis(smpn.filter(funSampleName).join(' ')),'smp/msg: "','"');
@@ -8352,6 +8373,7 @@ if(!bDetected && isFTC()){
 	}
 }
 
+
 function isSoundTrackerProF() {
 	//ref https://bitbucket.org/zxtune/zxtune/src/develop/src/formats/chiptune/aym/soundtracker.cpp
 	// & https://ay.strangled.net/STPDocs.7z -> Xplay79f.txt
@@ -8770,7 +8792,6 @@ if(!bDetected && isImagoOrpheus()) {
 			+' ord:'+ord+' ptn:'+ptn+' ins:'+ins+' smp:'+smp+(notes?' notes:'+notes:'')+' sz:'+outSz(p));
 	}
 }
-
 
 
 function isPMD() {
@@ -10069,7 +10090,8 @@ function isJH() {
 }
 if(!bDetected && X.isDeepScan() && isJH()) {
 	if(fmt < 0) ext = ".MCMD"; else ext = ".SOG";
-	sName = "Jochen 'Mad Max' Hippel's module ("+ext+",.HIP)"; sVersion = "f."+fmt; bDetected = 1;
+	sName = "Jochen 'Mad Max' Hippel's module ("+ext+",.HIP)"; //fmt[HIPPEL_HIP]
+	sVersion = "f."+fmt; bDetected = 1;
 	if(X.Sz() < sz) sVersion += "!short";
 	if(X.isVerbose()) {
 		if(x>1) sOption(x,"×");
@@ -10711,7 +10733,8 @@ function isKrisHatlelid() {
 	return true;
 }
 if(!bDetected && isKrisHatlelid()) {
-	sName = "Kris Hatlelid's module (.KH"+(twofiles?'+SONGPLAY':'')+")"; bDetected = 1;
+	sName = "Kris Hatlelid's module (.KH"+(twofiles?'+SONGPLAY':'')+")"; //fmt[KRISHATLELID_KH]
+	bDetected = 1;
 	if(X.isVerbose()) {
 		sOption('sz:'+outSz(sz))
 	}
@@ -11830,7 +11853,8 @@ function isSonicArranger() {
 	return true
 }
 if(!bDetected && isSonicArranger()) {
-	sName = "BrainTrace Design's Sonic Arranger module (.SA"+(sv == 'pure'?',.LION':'')+")"; bDetected = 1;
+	sName = "BrainTrace Design/MEDIA Verlags Sonic Arranger module (.SA"+(sv == 'pure'?',.LION':'')+")"; //fmt[BRAINTRACEDESIGN_SONICARRANGER]
+	bDetected = 1;
 	sVersion = sv; if(bad != '') sVersion = sVersion.appendS('malformed:'+bad,'/');
 	if(X.isVerbose()) {
 		if(x > 1) sOption(x,'×');
@@ -11930,7 +11954,8 @@ function is669() {
 }
 if(!bDetected && is669()) {
 	sName = ( X.c("'if'") ? "Renaissance's Composer 669"
-		: "Jason 'JsNO BAR----' Nunn's UNIS 669 Composer" ) + " module (.669)"; bDetected = 1;
+		: "Jason 'JsNO BAR----' Nunn's UNIS 669 Composer" ) + " module (.669)"; //fmt[RENAISSANCE_UNIS_669]
+	bDetected = 1;
 	if(X.isVerbose()) {
 		t = X.SC(0x02,36,'CP850').trim(); //the seemingly most-used encoding for'em
 		t = t.appendS(X.SC(0x26,36,'CP850').trim(),' '); t = t.appendS(X.SC(0x4A,36,'CP850').trim(),' ');
@@ -12534,7 +12559,7 @@ function isThePlayer22to41() {
 	return true
 }
 if(!bDetected && isThePlayer22to41()) {
-	sName = "Jarno 'Guru' Paananen's The Player module (."+X.SA(0,2)+'X,.'+X.SA(0,4)+')';
+	sName = "Jarno 'Guru' Paananen's The Player module (."+X.SA(0,2)+'X,.'+X.SA(0,4)+')'; //fmt[PAANANEN_THEPLAYER]
 	sVersion = 'v'+X.SA(1,1)+'.'+X.SA(2,2); bDetected = 1;
 	if(X.isVerbose()) {
 		sOption('ord:'+ord+' ptn:'+ptn+' smp:'+smp+' sz:'+outSz(sz))
